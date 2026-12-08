@@ -35,6 +35,9 @@ function db(): PDO
         );
         if (isset($options['sslrootcert'])) {
             $cert = $options['sslrootcert'];
+            if ($production && $cert === '/etc/secrets/supabase-root.crt' && is_file('/run/checkpoint/supabase-root.crt')) {
+                $cert = '/run/checkpoint/supabase-root.crt';
+            }
             if (!is_string($cert) || preg_match('/[;\x00-\x1f\x7f]/', $cert) || !is_readable($cert) || !is_file($cert)) {
                 throw new DatabaseConfigurationError('The PostgreSQL CA certificate file could not be read.');
             }

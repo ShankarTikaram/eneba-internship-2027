@@ -109,7 +109,11 @@ try {
 } catch (ApiError $error) {
     response(['error' => ['message' => $error->getMessage()]], $error->getCode());
 } catch (Throwable $error) {
-    error_log(sprintf('API failure %s (%s)', get_class($error), $error->getCode()));
+    if ($error instanceof DatabaseConfigurationError) {
+        error_log('Database configuration error: ' . $error->getMessage());
+    } else {
+        error_log(sprintf('API failure %s (%s)', get_class($error), $error->getCode()));
+    }
     if ($healthCheck) {
         response(['data' => ['ok' => false]], 503);
     }
