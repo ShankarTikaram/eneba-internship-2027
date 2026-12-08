@@ -1,0 +1,21 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+*.sqlite*
+backend/var/
+.local-tools/
+.vscode/
+/.agents/
+/.codex/
+/.aws/
+.DS_Store
+/Eneba Internship Assignment.pdf
+/docs/AI-Conversation.md
+/docs/AI-Session.jsonl
+/New Microsoft Word Document.docx
+~$*.docx

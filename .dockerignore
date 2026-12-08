@@ -1,0 +1,11 @@
+.git
+.local-tools
+**/node_modules
+**/dist
+**/.env*
+backend/var
+*.pdf
+docs
+.agents
+.codex
+.aws
