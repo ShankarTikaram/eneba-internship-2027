@@ -2,6 +2,8 @@
 
 Checkpoint is an Eneba-inspired internship demo. Browse 24 games, compare three seller offers per title, add an offer to your cart, and complete a simulated checkout to receive demo keys. The storefront supports platform, region and price filters, typo-tolerant search, and private order history.
 
+**[Live demo on Render](https://eneba-internship-2027-91kl.onrender.com/)** · [Public API health check](https://eneba-internship-2027-91kl.onrender.com/api/health)
+
 ## Run locally
 
 Use PHP 8.4 with PDO and either SQLite or PostgreSQL, plus Node.js 22.12+ and npm. From the repository root, run these commands in two PowerShell terminals.
@@ -52,13 +54,13 @@ Successful requests return `{ "data": ... }`. Errors return `{ "error": { "messa
 
 ## Deploy on Render
 
-Deploy one Free Docker web service on Render. Set `DATABASE_URL` to the existing Supabase Session pooler URI with `sslmode=verify-full` and supply the project's CA through Render Secret Files. Apache serves the React build and PHP API from the same public HTTPS origin. [Dashboard deployment steps](docs/DEPLOYMENT.md)
+The live deployment serves the React build and PHP API from one Render Docker web service backed by Supabase PostgreSQL. The deployment guide explains the Free plan setup, Session pooler URI, and CA configuration for `sslmode=verify-full`. [Dashboard deployment steps](docs/DEPLOYMENT.md)
 
 The production image disables Apache's status module and PHP uploads. Apache caps request bodies at 32 KiB, and the JSON API enforces a 16 KiB limit. [Security controls and inherited advisories](docs/SECURITY.md)
 
 ## Verify
 
-See the [isolated API, Docker and Chrome checks](docs/TESTING.md) and how they map to the assignment requirements. The automated purchase tests target loopback test environments and create demo rows.
+The project owner manually verified the live homepage, product details and seller offers, cart, registration, simulated checkout, demo key delivery and order history. See the [production verification and assignment checklist](docs/TESTING.md) for the read-only public checks and isolated API, Docker and Chrome tests.
 
 ## Shortcuts and next steps
 

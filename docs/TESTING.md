@@ -69,7 +69,13 @@ For SSL verification on a test PostgreSQL server, a PDO connection's own `pg_sta
 
 The focused hardening regression passed on the rebuilt Docker image. It verified that `mod_status` was disabled, `/server-status` returned 404, Apache rejected bodies above 32 KiB, and the API continued to enforce its 16 KiB JSON limit and reject multipart bodies. PHP uploads and automatic POST parsing were off. The container used the Render-style CA mount with a local test certificate, established TLS 1.3, and rejected a hostname mismatch. The API smoke suite and the desktop and mobile Chrome purchase suite passed.
 
-The Render URL and the hosted connection to the existing Supabase project are pending dashboard configuration. The release checks used isolated local data.
+The automated purchase and database tests above used isolated local data.
+
+## Production verification
+
+The Render deployment of `0b044f8` succeeded. The project owner confirmed that the public health endpoint returned `{"data":{"ok":true}}` and manually verified the live homepage, product details, multiple seller offers, cart, account registration, simulated checkout, demo key delivery and order history. [Live storefront](https://eneba-internship-2027-91kl.onrender.com/) · [Health endpoint](https://eneba-internship-2027-91kl.onrender.com/api/health)
+
+The submission audit independently checked the public homepage, a direct product route, all four homepage providers, the API health response, catalog filters and sort order, partial and typo-tolerant search, multiple seller offers, banner artwork and anonymous order-history denial. It also confirmed that `/server-status` returns 404.
 
 ## Assignment acceptance
 
@@ -82,5 +88,6 @@ The Render URL and the hosted connection to the existing Supabase project are pe
 | Product details and competing seller offers | Multiple sellers and offer-specific cart totals |
 | Checkout, simulated payment and digital keys | Price and stock rejection, real transaction on isolated data, duplicate-request recovery and unique keys |
 | Accounts, protected checkout and private order history | Cookie rotation and flags, sign-in/sign-out, anonymous denial and cross-account isolation |
-| GitHub link and full agent chat history | Public repository and [original conversation export](TRANSCRIPT.md) |
-| Free-tier public application URL | Pending the dashboard deployment and hosted acceptance checks in [the deployment guide](DEPLOYMENT.md) |
+| GitHub link | [Public repository](https://github.com/ShankarTikaram/eneba-internship-2027) |
+| Public application URL on a free-tier service | [Live Render storefront](https://eneba-internship-2027-91kl.onrender.com/). The Blueprint specifies Render's Free plan. |
+| Full agent chat history | Attach the [original conversation export](TRANSCRIPT.md) with both prompts and responses to the registration-email reply. |

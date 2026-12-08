@@ -25,5 +25,5 @@ The current startup script copies the mounted CA to a worker-readable directory 
 ## Submission
 
 - Include the [GitHub repository](https://github.com/ShankarTikaram/eneba-internship-2027).
-- Include the live Render HTTPS URL.
+- Include the [live Render HTTPS URL](https://eneba-internship-2027-91kl.onrender.com/).
 - Attach `docs/AI-Conversation.md` after verifying that it includes the latest response. [Transcript instructions](TRANSCRIPT.md)
