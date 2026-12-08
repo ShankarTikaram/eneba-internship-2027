@@ -68,6 +68,24 @@ request(guest, "/cart/quote", status=400, raw=b"{")
 request(guest, "/cart/quote", status=413, raw=b"x" * 16385)
 request(guest, "/cart/quote", {}, 415, headers={"Content-Type": "text/plain"})
 request(guest, "/cart/quote", status=415, headers={"Content-Type": "application/xml"}, raw=b"<cart/>")
+request(guest, "/cart/quote", status=415, headers={"Content-Type": "multipart/form-data; boundary=checkpoint-test"},
+        raw=b'--checkpoint-test\r\nContent-Disposition: form-data; name="file"; filename="demo.txt"\r\n\r\ndemo\r\n--checkpoint-test--\r\n')
+if os.environ.get("TEST_EXPECT_PRODUCTION") == "1":
+    try:
+        guest.open(Request(BASE + "/cart/quote", data=b"x" * 32769,
+                           headers={"Content-Type": "application/json"}), timeout=20)
+    except HTTPError as error:
+        with error:
+            assert error.code == 413 and error.headers.get_content_type() == "text/html"
+    else:
+        raise AssertionError("Apache accepted a body above its request limit.")
+    try:
+        guest.open(BASE.removesuffix("/api") + "/server-status", timeout=20)
+    except HTTPError as error:
+        with error:
+            assert error.code == 404
+    else:
+        raise AssertionError("The Apache status URL is accessible.")
 request(guest, "/cart/quote", {"items": []}, 403, headers={"Sec-Fetch-Site": "cross-site"})
 filtered = request(guest, "/products?platform=Steam&region=Global&min=300&max=1500&sort=price-asc")
 assert filtered and all(p["platform"] == "Steam" and p["region"] == "Global" and 300 <= p["price"] <= 1500 for p in filtered)

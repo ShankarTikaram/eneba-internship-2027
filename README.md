@@ -52,7 +52,9 @@ Successful requests return `{ "data": ... }`. Errors return `{ "error": { "messa
 
 ## Deploy on Render
 
-The Blueprint creates one Free Docker web service. Enter the existing Supabase Session pooler URI in Render as `DATABASE_URL`. Apache serves the React build and PHP API from the same public HTTPS origin. Follow the [dashboard deployment and verification steps](docs/DEPLOYMENT.md).
+Deploy one Free Docker web service on Render. Set `DATABASE_URL` to the existing Supabase Session pooler URI with `sslmode=verify-full` and supply the project's CA through Render Secret Files. Apache serves the React build and PHP API from the same public HTTPS origin. [Dashboard deployment steps](docs/DEPLOYMENT.md)
+
+The production image disables Apache's status module and PHP uploads. Apache caps request bodies at 32 KiB, and the JSON API enforces a 16 KiB limit. [Security controls and inherited advisories](docs/SECURITY.md)
 
 ## Verify
 

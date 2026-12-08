@@ -14,6 +14,7 @@ RUN apt-get update \
     && docker-php-ext-install pdo_pgsql \
     && apt-get purge -y --auto-remove libpq-dev autoconf dpkg-dev file g++ gcc libc6-dev linux-libc-dev make pkg-config re2c \
     && a2enmod rewrite headers \
+    && a2dismod status \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /var/www/store
 COPY backend/*.php backend/schema.sql ./

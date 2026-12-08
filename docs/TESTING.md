@@ -67,6 +67,8 @@ For SSL verification on a test PostgreSQL server, a PDO connection's own `pg_sta
 - The source and history audit found no tracked assignment PDF, personal Word files, credential patterns, local databases, conversation exports or temporary data. Text files and a catalog name containing a curly apostrophe passed UTF-8 checks.
 - npm reported zero known dependency vulnerabilities. Trivy 0.77.0 reported one critical and 65 high Debian package entries on the updated runtime image, with no fixes listed in the scan. The critical entry was `CVE-2026-6653` in libxml2, which concerns processing crafted XML. The PHP API accepts JSON for mutations and rejects XML bodies, and Apache's XML filters are disabled. The Debian advisory remains open for this base. [Debian advisory](https://security-tracker.debian.org/tracker/CVE-2026-6653)
 
+The focused hardening regression passed on the rebuilt Docker image. It verified that `mod_status` was disabled, `/server-status` returned 404, Apache rejected bodies above 32 KiB, and the API continued to enforce its 16 KiB JSON limit and reject multipart bodies. PHP uploads and automatic POST parsing were off. The container used the Render-style CA mount with a local test certificate, established TLS 1.3, and rejected a hostname mismatch. The API smoke suite and the desktop and mobile Chrome purchase suite passed.
+
 The Render URL and the hosted connection to the existing Supabase project are pending dashboard configuration. The release checks used isolated local data.
 
 ## Assignment acceptance
