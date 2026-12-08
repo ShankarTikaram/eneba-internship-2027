@@ -1,10 +1,9 @@
 #!/bin/sh
 set -eu
-port=${PORT:-10000}
-case "$port" in
-    *[!0-9]*) echo "PORT must be numeric" >&2; exit 1 ;;
-esac
-sed -i "s/^Listen 80$/Listen $port/" /etc/apache2/ports.conf
-sed -i "s/<VirtualHost \*:80>/<VirtualHost *:$port>/" /etc/apache2/sites-available/000-default.conf
+export PORT=${PORT:-10000}
+if ! [ "$PORT" -ge 1 ] 2>/dev/null || ! [ "$PORT" -le 65535 ] 2>/dev/null; then
+    echo "PORT must be an integer from 1 to 65535." >&2
+    exit 1
+fi
 php /var/www/store/seed.php
 exec apache2-foreground

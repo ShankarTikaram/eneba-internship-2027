@@ -2,7 +2,6 @@
 declare(strict_types=1);
 require_once __DIR__ . '/db.php';
 
-$db = db();
 $products = [
     ['cyberpunk-2077', 'Cyberpunk 2077', 'GOG', 'Global', 'RPG', 1091500, 5999, 2499, 100, 'Build your legend as a mercenary in Night City, a neon-lit metropolis where every upgrade comes with a choice.'],
     ['elden-ring', 'Elden Ring', 'Steam', 'Global', 'RPG', 1245620, 5999, 3299, 99, 'Cross the Lands Between, uncover forgotten legends and challenge the demigods in a vast dark fantasy world.'],
@@ -30,8 +29,9 @@ $products = [
     ['ori-will-of-the-wisps', 'Ori and the Will of the Wisps', 'Xbox', 'Global', 'Platformer', 1057090, 2999, 819, 73, 'Explore an illustrated woodland and master new abilities in a platforming adventure.'],
 ];
 
-$db->beginTransaction();
 try {
+    $db = db();
+    $db->beginTransaction();
     if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql') {
         $db->exec("SELECT pg_advisory_xact_lock(29388131)");
         $db->exec('CREATE SCHEMA IF NOT EXISTS checkpoint');
@@ -55,6 +55,15 @@ try {
     $db->commit();
     echo "Catalog initialized.\n";
 } catch (Throwable $error) {
-    $db->rollBack();
-    throw $error;
+    if (isset($db) && $db->inTransaction()) {
+        $db->rollBack();
+    }
+    if (getenv('APP_ENV') !== 'production') {
+        throw $error;
+    }
+    $message = $error instanceof DatabaseConfigurationError
+        ? $error->getMessage()
+        : 'Database initialization failed. Check the PostgreSQL connection, SSL settings and checkpoint schema permissions.';
+    fwrite(STDERR, $message . PHP_EOL);
+    exit(1);
 }

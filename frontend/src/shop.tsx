@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, errorMessage, post, type CartItem, type User } from './api'
 import { ShopContext } from './useShop'
 
@@ -19,9 +19,10 @@ function readCart(): CartItem[] {
 
 export function ShopProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState(readCart)
-  const [user, setUser] = useState<User | null>()
+  const [user, setSessionUser] = useState<User | null>()
   const [authError, setAuthError] = useState('')
   const [sessionRevision, setSessionRevision] = useState(0)
+  const sessionRequest = useRef<AbortController | null>(null)
 
   useEffect(() => {
     try { localStorage.setItem(storageKey, JSON.stringify(cart)) } catch { /* The cart remains usable in this tab. */ }
@@ -29,12 +30,19 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const controller = new AbortController()
+    sessionRequest.current = controller
     api<{ user: User | null }>('/auth/me', { signal: controller.signal }).then(
-      result => setUser(result.user),
+      result => { if (!controller.signal.aborted) setSessionUser(result.user) },
       error => { if (!controller.signal.aborted) setAuthError(errorMessage(error)) },
     )
     return () => controller.abort()
   }, [sessionRevision])
+
+  function setUser(user: User | null) {
+    sessionRequest.current?.abort()
+    setAuthError('')
+    setSessionUser(user)
+  }
 
   function updateCart(offerId: number, quantity: number) {
     setCart(current => {

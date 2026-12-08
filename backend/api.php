@@ -48,13 +48,17 @@ function readBody(): array
     return $body;
 }
 
+$method = $_SERVER['REQUEST_METHOD'];
+$route = trim(substr($path, 4), '/');
+$healthCheck = $method === 'GET' && $route === 'health';
 try {
-    $method = $_SERVER['REQUEST_METHOD'];
     $db = db();
-    $route = trim(substr($path, 4), '/');
+    if ($healthCheck) {
+        $ready = $db->query('SELECT 1 FROM banners WHERE EXISTS (SELECT 1 FROM products) LIMIT 1')->fetchColumn() !== false;
+        response(['data' => ['ok' => $ready]], $ready ? 200 : 503);
+    }
     if ($method === 'GET') {
         $data = match ($route) {
-            'health' => ['ok' => (int) $db->query('SELECT COUNT(*) FROM banners')->fetchColumn() > 0],
             'home/banner' => bannerContent($db),
             'home/benefits' => marketplaceBenefits(),
             'home/best-sellers' => bestSellerContent($db),
@@ -67,7 +71,7 @@ try {
             default => null,
         };
         if ($data !== null) {
-            response(['data' => $data], $route === 'health' && !$data['ok'] ? 503 : 200);
+            response(['data' => $data]);
         }
         if (preg_match('~^products/([a-z0-9-]{1,100})$~D', $route, $matches)) {
             response(['data' => productDetail($db, $matches[1])]);
@@ -106,5 +110,8 @@ try {
     response(['error' => ['message' => $error->getMessage()]], $error->getCode());
 } catch (Throwable $error) {
     error_log(sprintf('API failure %s (%s)', get_class($error), $error->getCode()));
+    if ($healthCheck) {
+        response(['data' => ['ok' => false]], 503);
+    }
     response(['error' => ['message' => 'The store is temporarily unavailable. Try again shortly.']], 500);
 }

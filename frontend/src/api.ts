@@ -69,7 +69,11 @@ export function useResource<T>(path: string, body?: string) {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
     }
     api<T>(path, { ...request, signal: controller.signal }).then(
-      data => setResult({ key, resource: { loading: false, data } }),
+      data => {
+        if (!controller.signal.aborted) {
+          setResult({ key, resource: { loading: false, data } })
+        }
+      },
       error => {
         if (!controller.signal.aborted) {
           setResult({ key, resource: { loading: false, error: errorMessage(error) } })

@@ -28,12 +28,22 @@ foreach ($line in Get-Content -LiteralPath $SessionFile -Encoding UTF8) {
         throw
     }
     $message = $event.payload
-    if ($event.type -ne 'response_item' -or $message.type -ne 'message' -or $message.role -notin @('user', 'assistant')) {
-        continue
-    }
-    $text = ($message.content | Where-Object { $_.type -in @('input_text', 'output_text') } | ForEach-Object { $_.text }) -join "`n"
+    if ($event.type -ne 'response_item') { continue }
+    $label = 'Assistant'
+    if ($message.type -eq 'message' -and $message.role -in @('user', 'assistant')) {
+        $text = ($message.content | Where-Object { $_.type -in @('input_text', 'output_text') } | ForEach-Object { $_.text }) -join "`n"
+        if ($message.role -eq 'user') { $label = 'User' }
+    } elseif ($message.type -eq 'function_call' -and $message.name -eq 'send_message_to_user_async') {
+        $text = (ConvertFrom-Json $message.arguments).message
+    } elseif ($message.type -eq 'function_call' -and $message.name -eq 'request_user_input_async') {
+        $questions = (ConvertFrom-Json $message.arguments).questions
+        $text = ($questions | ForEach-Object {
+            $question = $_.title
+            if ($_.options) { $question += "`n`n- " + ($_.options -join "`n- ") }
+            $question
+        }) -join "`n`n"
+    } else { continue }
     if (-not $text -or $text.TrimStart().StartsWith('<environment_context>')) { continue }
-    $label = if ($message.role -eq 'user') { 'User' } else { 'Assistant' }
     $markdown.Add("## $label")
     $markdown.Add('')
     $markdown.Add($text)

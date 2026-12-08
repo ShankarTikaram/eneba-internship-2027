@@ -23,17 +23,18 @@ Open [http://localhost:5173](http://localhost:5173). If SQLite is already enable
 
 | Variable | Purpose |
 | --- | --- |
-| `APP_ENV` | Defaults to development behavior. `production` requires PostgreSQL and sets the session cookie's Secure flag. |
-| `DATABASE_URL` | PostgreSQL connection URI. Leave unset for local SQLite. The seeded PostgreSQL tables live in the `checkpoint` schema. |
+| `APP_ENV` | Defaults to development behavior. The Docker image sets `production`, which requires a TLS-enabled PostgreSQL connection and uses Secure session cookies. |
+| `DATABASE_URL` | PostgreSQL connection URI. Leave unset for local SQLite. PostgreSQL defaults to `sslmode=require` and supports `verify-full` with an `sslrootcert` path. |
 | `SQLITE_PATH` | Optional local SQLite path. Defaults to `backend/var/store.sqlite`. |
+| `PORT` | Apache's HTTP port in Docker. The default is `10000`. Render supplies this environment variable. |
 
-Variables are read from the process environment. `.env.example` shows their names. Set them in PowerShell or the hosting dashboard. For a local PostgreSQL connection, set `DATABASE_URL` in the PHP terminal, run `php backend/seed.php`, and start the PHP server without the SQLite flag. The database role needs permission to create the `checkpoint` schema on first run. Seed reruns preserve stock, accounts and orders.
+Variables are read from the process environment. `.env.example` shows their names. For local PostgreSQL, set `DATABASE_URL` in the PHP terminal, run `php backend/seed.php`, and start PHP without the SQLite flag. The role needs permission to create the `checkpoint` schema on first run and to use it on later runs. Seed reruns preserve stock, accounts, orders and issued keys.
 
 ## Architecture
 
 - **React and TypeScript** handle the storefront, React Router handles page navigation, and ordinary CSS defines the responsive layout. Lucide supplies icons. Vite proxies `/api` in development. The production container serves the built frontend and API on one origin, so the browser can use a same-origin session cookie and the API needs no CORS grants.
 - **PHP REST and PDO** handle business rules and storage. The banner, marketplace benefits, best sellers and deals each have their own provider and endpoint. The catalog and promotional records share one relational database. Search first applies structured filters, then ranks exact, prefix, substring and typo matches against this small catalog.
-- **Cart and checkout** use integer euro cents. The cart stores offer IDs and quantities in the browser. The server quotes current prices and matches the confirmed total against its own calculation. PostgreSQL locks offer rows while stock and orders are updated. An order, its stock changes and all its demo keys commit together. Retrying the same checkout request returns the existing order.
+- **Cart and checkout** use integer euro cents. The browser stores offer IDs and quantities. The server compares the confirmed total with prices from the database, and PostgreSQL locks offer rows during checkout. Stock changes, the order and its demo keys commit together. The browser retains the original checkout request if the confirmation is interrupted, so a retry can recover a completed order.
 - **Authentication** uses PHP password hashing and server-managed sessions. Sign-in rotates the session ID. Order queries always include the authenticated account ID, so knowing an order ID gives no access on its own.
 
 ### API overview
@@ -42,7 +43,7 @@ Successful requests return `{ "data": ... }`. Errors return `{ "error": { "messa
 
 | Routes under `/api` | Purpose |
 | --- | --- |
-| `GET /health` | Checks the initialized database |
+| `GET /health` | Returns `data.ok` and HTTP 503 when the database or catalog is unavailable |
 | `GET /home/banner`, `/home/benefits`, `/home/best-sellers`, `/home/deals` | Independent homepage content |
 | `GET /products`, `/products/:slug`, `/filters` | Catalog, offers and filter choices |
 | `POST /cart/quote` | Current prices and stock for offer IDs and quantities |
@@ -51,37 +52,22 @@ Successful requests return `{ "data": ... }`. Errors return `{ "error": { "messa
 
 ## Deploy on Render
 
-[Deploy to Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FShankarTikaram%2Feneba-internship-2027)
-
-1. Push the project to a GitHub repository accessible to reviewers.
-2. In Render, choose **New → Blueprint** and connect the repo. The root `render.yaml` provisions a free Docker web service and a free PostgreSQL database. The container builds React, seeds PostgreSQL on startup and serves both parts of the app over the same HTTPS URL. [Render Blueprint guide](https://render.com/docs/infrastructure-as-code)
-3. Open the Render URL and confirm that `/api/health` returns `{"data":{"ok":true}}`. Verify a direct link to a product, then run one checkout and check order history. The free web service can sleep after inactivity and the free Render PostgreSQL database expires after 30 days. [Render free-tier limits](https://render.com/docs/free)
-
-To use **Supabase**, create a PostgreSQL project and choose **Connect → Session pooler**. Copy its connection URI, percent-encode any reserved characters in the database password, and include `?sslmode=require`. In Render, choose **New → Web Service** instead of Blueprint, select the Docker runtime and Free plan, and set `DATABASE_URL` in the service's environment. Set the health check to `/api/health`. Keep Supabase's Data API exposed schemas at their defaults so `checkpoint` stays private. [Supabase connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres)
+The Blueprint creates one Free Docker web service. Enter the existing Supabase Session pooler URI in Render as `DATABASE_URL`. Apache serves the React build and PHP API from the same public HTTPS origin. Follow the [dashboard deployment and verification steps](docs/DEPLOYMENT.md).
 
 ## Verify
 
-```powershell
-# With the PHP API running, from the repository root
-python tests/api_smoke.py
-Get-ChildItem backend -Filter *.php -Recurse | ForEach-Object { php -l $_.FullName }
-
-cd frontend
-npm run lint
-npm run build
-```
-
-The smoke test creates two demo accounts and one order. Run it against a disposable database or set `TEST_BASE_URL` to an authorized demo URL. It covers the independent homepage blocks, name search and typos, catalog filtering and sorting, multiple sellers, authentication, tampered prices, a checkout retry, unique key allocation, stock changes and account isolation.
+See the [isolated API, Docker and Chrome checks](docs/TESTING.md) and how they map to the assignment requirements. The automated purchase tests target loopback test environments and create demo rows.
 
 ## Shortcuts and next steps
 
 - The marketplace models fixed seller offers and a seeded stock count. Prices, seller names and ratings are fictional. All payment and key delivery are simulated.
-- The guest cart is local to the browser. Sessions use the PHP container's session storage. Redeploys can require signing in again, while PostgreSQL retains orders. A multi-instance app would share session storage and add account recovery and abuse controls.
+- The guest cart is local to the browser. Sessions use the PHP container's session storage. Redeploys can require signing in again, while Supabase retains orders. A multi-instance app would share session storage and add account recovery and broader abuse controls.
+- The database role initializes the schema at startup and serves API requests. A larger deployment would use a separate migration role and a narrower runtime role.
 - Search runs in PHP because the catalog is small. A larger inventory would benefit from pagination and indexed search, such as PostgreSQL trigram matching.
 - Game covers and the Cyberpunk 2077 banner use publisher promotional artwork from the [Steam storefront CDN](https://cdn.cloudflare.steamstatic.com/steam/apps/1091500/library_hero.jpg) for the mock catalog. Artwork belongs to its respective publishers. The UI provides fallbacks for missing images.
 
 ## AI-assisted development and submission
 
-Codex helped interpret the brief, implement the vertical slice, test it and document its tradeoffs. The original conversation is exported from Codex's saved session. See [the transcript instructions](docs/TRANSCRIPT.md) for refreshing the export after the final response.
+Codex helped interpret the brief, implement the purchase flow, reproduce failures locally, and review the deployment and security configuration. The user set scope and deployment constraints, reviewed the work, and initialized the existing Supabase database. The [transcript instructions](docs/TRANSCRIPT.md) explain how to export the original conversation after the final response.
 
 Submit the repository URL, the verified public URL, and the complete exported Markdown conversation with the reply to the assignment email.

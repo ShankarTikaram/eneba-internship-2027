@@ -1,12 +1,27 @@
 .env
 .env.*
 !.env.example
+.npmrc
+*.pem
+*.key
+*.crt
+*.cer
+*.pfx
+*.p12
+credentials.json
 node_modules/
 dist/
 coverage/
 *.tsbuildinfo
 *.log
+*.tmp
+*.bak
+__pycache__/
 *.sqlite*
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
 backend/var/
 .local-tools/
 .vscode/
@@ -17,5 +32,7 @@ backend/var/
 /Eneba Internship Assignment.pdf
 /docs/AI-Conversation.md
 /docs/AI-Session.jsonl
-/New Microsoft Word Document.docx
-~$*.docx
+*.doc
+*.docx
+*.docm
+~$*

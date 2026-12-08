@@ -7,11 +7,4 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: checkpoint-postgres
-          property: connectionString
-
-databases:
-  - name: checkpoint-postgres
-    plan: free
-    ipAllowList: []
+        sync: false

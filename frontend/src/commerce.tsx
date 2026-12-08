@@ -58,35 +58,64 @@ export function Auth({ register = false }: { register?: boolean }) {
   </div>
 }
 
+type CheckoutAttempt = { requestKey: string; expectedTotal: number }
+
+function savedAttempt(storageKey: string): CheckoutAttempt | null {
+  if (!storageKey) return null
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null')
+    return stored && typeof stored.requestKey === 'string' && /^[a-f0-9-]{32,40}$/.test(stored.requestKey)
+      && Number.isInteger(stored.expectedTotal) && stored.expectedTotal >= 0 ? stored : null
+  } catch {
+    return null
+  }
+}
+
 export function CartPage({ checkout = false }: { checkout?: boolean }) {
   const { cart, updateCart, clearCart, user, setUser } = useShop()
   const quote = useResource<Quote>('/cart/quote', JSON.stringify({ items: cart }))
   const navigate = useNavigate()
+  const storageKey = checkout && user ? `checkpoint-checkout-v2:${user.id}:${JSON.stringify(cart)}` : ''
+  const [attempt, setAttempt] = useState(() => savedAttempt(storageKey))
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
-  const submission = useRef<{ cartKey: string; key: string } | null>(null)
+  const submitting = useRef(false)
+
+  function rememberAttempt(next: CheckoutAttempt | null) {
+    setAttempt(next)
+    if (!storageKey) return
+    try {
+      if (next) sessionStorage.setItem(storageKey, JSON.stringify(next))
+      else sessionStorage.removeItem(storageKey)
+    } catch { /* The in-memory attempt still protects same-page retries. */ }
+  }
 
   async function pay() {
-    if (!quote.data?.available || pending || !user) return
-    const cartKey = `checkpoint-checkout:${user.id}:${JSON.stringify(cart)}:${quote.data.total}`
-    let key = submission.current?.cartKey === cartKey ? submission.current.key : ''
-    try { key = sessionStorage.getItem(cartKey) || key } catch { /* The in-memory key still protects same-page retries. */ }
-    key ||= crypto.randomUUID()
-    submission.current = { cartKey, key }
-    try { sessionStorage.setItem(cartKey, key) } catch { /* Storage is optional. */ }
+    if (submitting.current || !user) return
+    const confirmed = attempt ?? (quote.data?.available
+      ? { requestKey: crypto.randomUUID(), expectedTotal: quote.data.total }
+      : null)
+    if (!confirmed) return
+    submitting.current = true
+    rememberAttempt(confirmed)
     setPending(true)
     setError('')
     try {
-      const result = await post<{ orderId: string }>('/checkout', { items: cart, requestKey: key, expectedTotal: quote.data.total })
+      const result = await post<{ orderId: string }>('/checkout', { items: cart, ...confirmed })
+      rememberAttempt(null)
       clearCart()
-      submission.current = null
-      try { sessionStorage.removeItem(cartKey) } catch { /* The completed order remains available in history. */ }
       navigate(`/orders/${result.orderId}`, { replace: true, state: { purchased: true } })
     } catch (problem) {
       setError(errorMessage(problem))
-      if (problem instanceof ApiError && problem.status === 401) setUser(null)
-      if (problem instanceof ApiError && problem.status === 409) quote.retry()
+      if (problem instanceof ApiError) {
+        if (problem.status === 401) setUser(null)
+        if (problem.status >= 400 && problem.status < 500 && ![401, 408, 429].includes(problem.status)) {
+          rememberAttempt(null)
+        }
+        if (problem.status === 409) quote.retry()
+      }
     } finally {
+      submitting.current = false
       setPending(false)
     }
   }
@@ -123,11 +152,12 @@ export function CartPage({ checkout = false }: { checkout?: boolean }) {
           <div className="summary-row"><span>{cart.reduce((sum, item) => sum + item.quantity, 0)} items</span><span>{money(quote.data.total)}</span></div>
           <div className="summary-total"><strong>Total</strong><strong>{money(quote.data.total)}</strong></div>
           {error && <Notice>{error}</Notice>}
-          {!quote.data.available && <p className="unavailable">Adjust unavailable offers before continuing.</p>}
+          {!quote.data.available && !attempt && <p className="unavailable">Adjust unavailable offers before continuing.</p>}
           {checkout ? <>
             <p className="payment-note"><LockKeyhole size={17} />Demo payment. No payment details required.</p>
-            <button type="button" className="button primary" onClick={pay} disabled={pending || !quote.data.available}>
-              {pending ? 'Placing order…' : 'Pay in demo mode'} <ArrowRight size={18} />
+            {attempt && !pending && <p className="payment-note">Confirm the previous total of {money(attempt.expectedTotal)}.</p>}
+            <button type="button" className="button primary" onClick={pay} disabled={pending || (!attempt && !quote.data.available)}>
+              {pending ? 'Checking order…' : attempt ? 'Retry order confirmation' : 'Pay in demo mode'} <ArrowRight size={18} />
             </button>
             <Link to="/cart">Edit cart</Link>
           </> : quote.data.available && <Link className="button primary" to="/checkout">Continue to checkout <ArrowRight size={18} /></Link>}
