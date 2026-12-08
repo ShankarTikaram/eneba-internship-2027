@@ -32,7 +32,7 @@ Variables are read from the process environment. `.env.example` shows their name
 ## Architecture
 
 - **React and TypeScript** handle the storefront, React Router handles page navigation, and ordinary CSS defines the responsive layout. Lucide supplies icons. Vite proxies `/api` in development. The production container serves the built frontend and API on one origin, so the browser can use a same-origin session cookie and the API needs no CORS grants.
-- **PHP REST and PDO** handle business rules and storage. The banner, best sellers and deals each have their own provider and endpoint. They share one relational database. Search first applies structured filters, then ranks exact, prefix, substring and typo matches against this small catalog.
+- **PHP REST and PDO** handle business rules and storage. The banner, marketplace benefits, best sellers and deals each have their own provider and endpoint. The catalog and promotional records share one relational database. Search first applies structured filters, then ranks exact, prefix, substring and typo matches against this small catalog.
 - **Cart and checkout** use integer euro cents. The cart stores offer IDs and quantities in the browser. The server quotes current prices and matches the confirmed total against its own calculation. PostgreSQL locks offer rows while stock and orders are updated. An order, its stock changes and all its demo keys commit together. Retrying the same checkout request returns the existing order.
 - **Authentication** uses PHP password hashing and server-managed sessions. Sign-in rotates the session ID. Order queries always include the authenticated account ID, so knowing an order ID gives no access on its own.
 
@@ -43,13 +43,15 @@ Successful requests return `{ "data": ... }`. Errors return `{ "error": { "messa
 | Routes under `/api` | Purpose |
 | --- | --- |
 | `GET /health` | Checks the initialized database |
-| `GET /home/banner`, `/home/best-sellers`, `/home/deals` | Independent homepage content |
+| `GET /home/banner`, `/home/benefits`, `/home/best-sellers`, `/home/deals` | Independent homepage content |
 | `GET /products`, `/products/:slug`, `/filters` | Catalog, offers and filter choices |
 | `POST /cart/quote` | Current prices and stock for offer IDs and quantities |
 | `POST /auth/register`, `/auth/login`, `/auth/logout`; `GET /auth/me` | Session lifecycle |
 | `POST /checkout`; `GET /orders`, `/orders/:id` | Authenticated demo payment and order access |
 
 ## Deploy on Render
+
+[Deploy to Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FShankarTikaram%2Feneba-internship-2027)
 
 1. Push the project to a GitHub repository accessible to reviewers.
 2. In Render, choose **New → Blueprint** and connect the repo. The root `render.yaml` provisions a free Docker web service and a free PostgreSQL database. The container builds React, seeds PostgreSQL on startup and serves both parts of the app over the same HTTPS URL. [Render Blueprint guide](https://render.com/docs/infrastructure-as-code)

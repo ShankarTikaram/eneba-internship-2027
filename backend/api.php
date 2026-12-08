@@ -56,6 +56,7 @@ try {
         $data = match ($route) {
             'health' => ['ok' => (int) $db->query('SELECT COUNT(*) FROM banners')->fetchColumn() > 0],
             'home/banner' => bannerContent($db),
+            'home/benefits' => marketplaceBenefits(),
             'home/best-sellers' => bestSellerContent($db),
             'home/deals' => dealContent($db),
             'products' => catalog($db, $_GET),

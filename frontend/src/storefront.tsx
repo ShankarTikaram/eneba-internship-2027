@@ -19,9 +19,9 @@ export function Skeleton({ type = 'grid' }: { type?: 'grid' | 'hero' | 'panel' }
   </div>
 }
 
-export function Cover({ src, name, className = '', decorative = false }: { src?: string; name: string; className?: string; decorative?: boolean }) {
+export function Cover({ src, name, decorative = false }: { src?: string; name: string; decorative?: boolean }) {
   const [failedSrc, setFailedSrc] = useState('')
-  return <div className={`cover ${className}`} aria-hidden={decorative || undefined}>
+  return <div className="cover" aria-hidden={decorative || undefined}>
     {src && failedSrc !== src
       ? <img src={src} alt={decorative ? '' : name} loading="lazy" onError={() => setFailedSrc(src)} />
       : <div className="cover-fallback"><Gamepad2 /><span>{name}</span></div>}
@@ -69,6 +69,7 @@ function HomeShelf({ endpoint, href, deals = false }: { endpoint: string; href: 
 
 export function Home() {
   const banner = useResource<Banner>('/home/banner')
+  const benefits = useResource<{ icon: keyof typeof benefitIcons; label: string }[]>('/home/benefits')
   return <div className="container home">
     {banner.loading && <Skeleton type="hero" />}
     {banner.error && <Notice action={<button onClick={banner.retry}>Retry</button>}>{banner.error}</Notice>}
@@ -82,15 +83,19 @@ export function Home() {
         <Link className="button primary" to={banner.data.href}>{banner.data.cta} <ArrowRight size={18} /></Link>
       </div>
     </section>}
-    <div className="benefits">
-      <span><Zap /><b>Instant demo keys</b></span>
-      <span><ShieldCheck /><b>Simulated checkout</b></span>
-      <span><Globe2 /><b>Offers across platforms</b></span>
-    </div>
+    {benefits.data && <div className="benefits">
+      {benefits.data.map(benefit => {
+        const Icon = benefitIcons[benefit.icon]
+        return <span key={benefit.icon}>{Icon && <Icon />}<b>{benefit.label}</b></span>
+      })}
+    </div>}
+    {benefits.error && <Notice action={<button onClick={benefits.retry}>Retry</button>}>{benefits.error}</Notice>}
     <HomeShelf endpoint="/home/best-sellers" href="/store" />
     <HomeShelf endpoint="/home/deals" href="/store?deals=1" deals />
   </div>
 }
+
+const benefitIcons = { delivery: Zap, payment: ShieldCheck, platforms: Globe2 }
 
 export function Store() {
   const [params, setParams] = useSearchParams()

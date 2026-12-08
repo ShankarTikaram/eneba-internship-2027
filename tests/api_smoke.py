@@ -33,6 +33,7 @@ def request(client, path, body=None, status=200):
 guest, buyer, other = browser(), browser(), browser()
 assert request(guest, "/health")["ok"]
 assert request(guest, "/home/banner")["href"].startswith("/product/")
+assert len(request(guest, "/home/benefits")) == 3
 for shelf in ["best-sellers", "deals"]:
     block = request(guest, f"/home/{shelf}")
     assert block["title"] and len(block["products"]) == 5

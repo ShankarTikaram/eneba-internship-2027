@@ -9,6 +9,15 @@ function bannerContent(PDO $db): array
     return query($db, 'SELECT title, subtitle, image, cta, href FROM banners ORDER BY id LIMIT 1')->fetch() ?: [];
 }
 
+function marketplaceBenefits(): array
+{
+    return [
+        ['icon' => 'delivery', 'label' => 'Instant demo keys'],
+        ['icon' => 'payment', 'label' => 'Simulated checkout'],
+        ['icon' => 'platforms', 'label' => 'Offers across platforms'],
+    ];
+}
+
 function bestSellerContent(PDO $db): array
 {
     return [
